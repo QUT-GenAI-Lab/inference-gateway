@@ -51,6 +51,25 @@ The `Inference Gateway API` is a unified API to provide LLM inference capabiliti
 └─────────────────────────┘  └─────────────────────────┘
 ```
 
+## Local development
+
+From the gateway checkout, install dependencies and start the Node.js server.
+
+```sh
+npm ci
+npm run dev
+```
+
+The server listens on loopback and restarts when you edit its TypeScript sources.
+Check health without an API key with `curl http://127.0.0.1:3000/health`.
+Local startup requires only Node.js and npm. Inference requests return HTTP 503
+before reaching any cloud provider. Press Ctrl+C to stop the server.
+
+With the server running in a separate terminal, run `npm run test:integration`.
+Set `GATEWAY_BASE_URL` to test a local gateway at another URL. To check hot
+reload manually, save an edit to `src/routes/health.ts`, watch for the restart in
+the server terminal, and repeat the health request.
+
 ## Stack Overview
 
 The Arcade Inference Gateway is a monolithic **AWS Lambda** function running a **Hono** web server with TypeScript. Bootstrapped with [Hono's AWS Lambda guide](https://hono.dev/docs/getting-started/aws-lambda).
