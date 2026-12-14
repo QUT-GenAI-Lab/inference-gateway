@@ -1,13 +1,22 @@
 import { BedrockProvider } from "./bedrock-provider";
 import { Ec2GenerateChatProviderClassFactory } from "./ec2-providers/generate-chat-provider";
 import { Ec2GenerateImageProviderClassFactory } from "./ec2-providers/generate-image-provider";
-import { GenerateChatProvider, GenerateImageProvider } from "./provider";
+import type {
+  GenerateChatProvider,
+  GenerateImageProvider,
+  NextTokenProvider,
+} from "./provider";
+import type {
+  GENERATE_CHAT_PROVIDER_NAMES,
+  GENERATE_IMAGE_PROVIDER_NAMES,
+} from "./model-ids";
+import { SageMakerGpt2Provider } from "./sagemaker-gpt2-provider";
 import { SageMakerGenerateChatProviderClassFactory } from "./sagemaker-providers/generate-chat-provider";
 import { SageMakerGenerateImageProviderClassFactory } from "./sagemaker-providers/generate-image-provider";
 
 // Store constructors so providers are created only when requested.
 // EC2 service names must match the GPU Compose catalog.
-const GENERATE_CHAT_PROVIDERS: Record<string, new () => GenerateChatProvider> = {
+const GENERATE_CHAT_PROVIDERS = {
   "amazon.nova-micro-v1:0": BedrockProvider,
   "google.gemma-3-4b-it": BedrockProvider,
   "openai.gpt-oss-20b-1:0": BedrockProvider,
@@ -25,13 +34,9 @@ const GENERATE_CHAT_PROVIDERS: Record<string, new () => GenerateChatProvider> = 
     "llama",
     "dev.meta.llama-3.2-3b-instruct",
   ),
-};
+} satisfies Record<(typeof GENERATE_CHAT_PROVIDER_NAMES)[number], new () => GenerateChatProvider>;
 
-export const GENERATE_CHAT_PROVIDER_NAMES = Object.keys(
-  GENERATE_CHAT_PROVIDERS,
-);
-
-const GENERATE_IMAGE_PROVIDERS: Record<string, new () => GenerateImageProvider> = {
+const GENERATE_IMAGE_PROVIDERS = {
   "stable-diffusion-v1-5/stable-diffusion-v1-5":
     SageMakerGenerateImageProviderClassFactory(
       "stable-diffusion-v1-5-generate-image",
@@ -41,70 +46,25 @@ const GENERATE_IMAGE_PROVIDERS: Record<string, new () => GenerateImageProvider> 
       "stable-diffusion",
       "dev.stable-diffusion-v1-5/stable-diffusion-v1-5",
     ),
-};
+} satisfies Record<(typeof GENERATE_IMAGE_PROVIDER_NAMES)[number], new () => GenerateImageProvider>;
 
-export const GENERATE_IMAGE_PROVIDER_NAMES = Object.keys(
-  GENERATE_IMAGE_PROVIDERS,
-);
-
-type GetGenerateChatProviderResult =
-  | {
-      provider: GenerateChatProvider;
-      error: null;
-    }
-  | {
-      provider: null;
-      error: string;
-    };
-
-type GetGenerateImageProviderResult =
-  | {
-      provider: GenerateImageProvider;
-      error: null;
-    }
-  | {
-      provider: null;
-      error: string;
-    };
-
-export function getProvider(
+function lookupProvider<Provider>(
+  providers: Record<string, new () => Provider>,
   modelId: string,
-  type: "generate-image",
-): GetGenerateImageProviderResult;
-export function getProvider(
-  modelId: string,
-  type?: "generate-chat",
-): GetGenerateChatProviderResult;
-export function getProvider(
-  modelId: string,
-  type: "generate-chat" | "generate-image" = "generate-chat",
-): GetGenerateChatProviderResult | GetGenerateImageProviderResult {
-  if (type === "generate-chat") {
-    const ProviderClass = GENERATE_CHAT_PROVIDERS[modelId];
-    if (!ProviderClass)
-      return {
-        provider: null,
-        error: `No provider found for model: ${modelId}`,
-      };
-    return {
-      provider: new ProviderClass(),
-      error: null,
-    };
-  }
-  if (type === "generate-image") {
-    const ProviderClass = GENERATE_IMAGE_PROVIDERS[modelId];
-    if (!ProviderClass)
-      return {
-        provider: null,
-        error: `No provider found for model: ${modelId}`,
-      };
-    return {
-      provider: new ProviderClass(),
-      error: null,
-    };
-  }
-  return {
-    provider: null,
-    error: `Unsupported provider type: ${type}`,
-  };
+): Provider | undefined {
+  if (!Object.hasOwn(providers, modelId)) return undefined;
+  const ProviderClass = providers[modelId];
+  return new ProviderClass();
+}
+
+export function lookupDeployedChat(modelId: string) {
+  return lookupProvider<GenerateChatProvider>(GENERATE_CHAT_PROVIDERS, modelId);
+}
+
+export function lookupDeployedImage(modelId: string) {
+  return lookupProvider<GenerateImageProvider>(GENERATE_IMAGE_PROVIDERS, modelId);
+}
+
+export function lookupDeployedNextToken(): NextTokenProvider {
+  return new SageMakerGpt2Provider();
 }

@@ -18,7 +18,9 @@ its TypeScript sources. Press Ctrl+C to stop both listeners.
   `src/routes/health.ts`. The open Swagger tab refreshes when the schema
   changes. Revert the edit after checking.
 
-Local inference currently returns HTTP 503 before reaching any cloud provider.
+The local server uses the fixture providers in `mock-providers.ts` for chat,
+image and next-token requests. Both image formats are stored in `fixtures/`.
+See the [gateway README](../README.md#local-development) for the mock responses.
 
 With the server running in a separate terminal, run `npm run test:integration`
 to execute the HTTP tests in `test/integration/`.

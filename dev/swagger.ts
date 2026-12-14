@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createOpenApiDocument } from "../src/openapi";
 
-export function createDevDocs(apiUrl: string) {
-  const spec = createOpenApiDocument(apiUrl);
+export function createDevDocs(apiUrl: string, app: Parameters<typeof createOpenApiDocument>[1]) {
+  const spec = createOpenApiDocument(apiUrl, app);
   delete spec.security;
   delete spec.components?.securitySchemes?.apiKey;
   for (const path of Object.values(spec.paths ?? {})) {

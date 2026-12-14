@@ -57,6 +57,15 @@ The [`dev/` directory](dev/) contains the local Node.js gateway and live Swagger
 listener. See the [development README](dev/README.md) for startup, hot reload,
 and test instructions.
 
+`npm run dev` serves keyless mock inference without AWS credentials or model
+downloads. It supports the same model IDs as the deployed routes.
+
+| Route | Local response |
+| --- | --- |
+| `POST /generate/chat` | Fixed chat text. Set `includeEcoMetrics: true` to include simulated emissions, energy, and water values. |
+| `POST /generate/image` | Fixed 512 × 512 fixture. Send `Accept: image/png` for PNG. JPEG is the default. |
+| `POST /predict/next-token` | Fixed ranked token probabilities. `top_k` selects how many to return, up to 50. |
+
 ## Stack Overview
 
 The Arcade Inference Gateway is a monolithic **AWS Lambda** function running a **Hono** web server with TypeScript. Bootstrapped with [Hono's AWS Lambda guide](https://hono.dev/docs/getting-started/aws-lambda).
