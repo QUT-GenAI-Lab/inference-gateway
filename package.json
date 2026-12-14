@@ -15,7 +15,7 @@
     "model:download": "cross-env-shell python $INIT_CWD/download.py",
     "model:package": "cross-env-shell tar -czf $INIT_CWD/model.tar.gz -C $INIT_CWD/model .",
     "model:upload": "tsx scripts/upload-model-artifact.ts --profile qut-genai-lab",
-    "dev": "tsx watch --clear-screen=false src/dev.ts",
+    "dev": "tsx watch --clear-screen=false dev/index.ts",
     "test:integration": "tsx --test test/integration/*.integration.ts"
   },
   "devDependencies": {

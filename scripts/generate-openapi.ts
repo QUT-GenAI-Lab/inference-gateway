@@ -1,16 +1,11 @@
 import fs from "fs";
 import path from "path";
-import { app } from "../src"; // Your main app file
+import { createOpenApiDocument } from "../src/openapi";
 
 const args = process.argv.slice(2);
 const baseUrl = args[0] || "https://inference.genai-arcade.net";
 
-// Get the spec from your OpenAPIHono instance
-const spec = app.getOpenAPIDocument({
-  openapi: "3.1.0",
-  info: { title: "Inference Gateway API", version: "1.0.0" },
-  ...(baseUrl ? { servers: [{ url: baseUrl }] } : {}),
-});
+const spec = createOpenApiDocument(baseUrl);
 
 // Write the spec to a file
 const OUTPUT_PATH = path.join(__dirname, "..", "public", "swagger.json");
