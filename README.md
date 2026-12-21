@@ -55,7 +55,7 @@ The `Inference Gateway API` is a unified API to provide LLM inference capabiliti
 
 The [`dev/` directory](dev/) contains the local Node.js gateway and live Swagger UI
 listener. See the [development README](dev/README.md) for startup, hot reload,
-and test instructions.
+and test instructions, including [optional LiquidAI and GPT-2 CPU models](dev/README.md#optional-cpu-models).
 
 `npm run dev` serves keyless mock inference without AWS credentials or model
 downloads. It supports the same model IDs as the deployed routes.

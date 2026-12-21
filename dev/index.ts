@@ -1,4 +1,5 @@
 import { serve } from "@hono/node-server";
+import { createLocalChatProvider, createLocalNextTokenProvider } from "./model-providers";
 import { createDevDocs } from "./swagger";
 import { createGateway } from "../src/app";
 import { createGenerateRoute } from "../src/routes/generate";
@@ -15,9 +16,19 @@ const docsPort = 3001;
 const apiUrl = `http://localhost:${apiPort}`;
 const docsUrl = `http://localhost:${docsPort}`;
 
+const liquidAiUrl = process.env.LIQUIDAI_MODEL_URL;
+const gpt2Url = process.env.GPT2_MODEL_URL;
+const localChat = liquidAiUrl && createLocalChatProvider(liquidAiUrl);
+const localNextToken = gpt2Url && createLocalNextTokenProvider(gpt2Url);
+
 const localApi = createGateway(
-  createGenerateRoute(lookupMockChat, lookupMockImage),
-  createPredictRoute(lookupMockNextToken),
+  createGenerateRoute(
+    (model) => localChat && model === "liquidai.lfm2.5-230m"
+      ? localChat
+      : lookupMockChat(model),
+    lookupMockImage,
+  ),
+  createPredictRoute(() => localNextToken || lookupMockNextToken()),
   {
     origin: [docsUrl, `http://${hostname}:${docsPort}`],
     allowMethods: ["GET", "POST"],

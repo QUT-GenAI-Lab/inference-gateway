@@ -239,7 +239,7 @@ export function createGenerateRoute(
         if (error instanceof ProviderNotReadyError) {
           return c.json(
             {
-              error: `Provider for model ${input.model} is not ready. Please try again later.`,
+              error: error.message,
             },
             503,
           );

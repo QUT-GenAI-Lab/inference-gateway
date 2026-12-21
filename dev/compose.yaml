@@ -1,0 +1,37 @@
+# Share the CPU image and opt-in profile between model services.
+x-model: &model
+  build: ./models
+  image: inference-gateway-dev-models
+  profiles: [models]
+
+# Reuse the existing HTTP adapter to serve each model’s SageMaker hooks.
+x-server: &server ../models/realtime-inference/llama-3-2-3b-instruct-generate-text/server.py:/app/server.py:ro
+
+services:
+  liquidai:
+    <<: *model
+    environment:
+      MODEL_REPO: LiquidAI/LFM2.5-230M
+      MODEL_CODE_PATH: /hooks
+    ports:
+      - "127.0.0.1:3100:8000"
+    volumes:
+      - *server
+      - ../models/serverless-inference/lfm2-5-230m-generate-text/model/code:/hooks:ro
+      - liquidai-cache:/cache
+
+  gpt2:
+    <<: *model
+    environment:
+      MODEL_REPO: openai-community/gpt2
+      MODEL_CODE_PATH: /hooks
+    ports:
+      - "127.0.0.1:3101:8000"
+    volumes:
+      - *server
+      - ../models/serverless-inference/gpt-2-next-token/model/code:/hooks:ro
+      - gpt2-cache:/cache
+
+volumes:
+  liquidai-cache:
+  gpt2-cache:

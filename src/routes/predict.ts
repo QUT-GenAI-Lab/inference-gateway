@@ -2,6 +2,7 @@ import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   type NextTokenProvider,
   ApiErrorSchema,
+  ProviderNotReadyError,
   NextTokenSchema,
   normalizeNextTokenInput,
 } from "../lib/provider";
@@ -80,6 +81,11 @@ export function createPredictRoute(
         const output = await provider.predictNextToken(input);
         return c.json(output, 200);
       } catch (error) {
+        if (error instanceof ProviderNotReadyError) {
+          return c.json({
+            error: { code: "PROVIDER_NOT_READY", message: error.message },
+          }, 503);
+        }
         console.error("Next-token prediction failed", error);
         return c.json(
           {
