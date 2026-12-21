@@ -13,11 +13,11 @@ import {
   lookupMockNextToken,
 } from "./mock-providers";
 
-const hostname = "127.0.0.1";
-const apiPort = 3000;
-const docsPort = 3001;
-const apiUrl = `http://localhost:${apiPort}`;
-const docsUrl = `http://localhost:${docsPort}`;
+const hostname = process.env.GATEWAY_BIND_HOST ?? "127.0.0.1";
+const apiPort = Number(process.env.GATEWAY_PORT || 3000);
+const docsPort = Number(process.env.GATEWAY_DOCS_PORT || 3001);
+const apiUrl = `http://localhost:${process.env.GATEWAY_PUBLIC_PORT || apiPort}`;
+const docsUrl = `http://localhost:${process.env.GATEWAY_PUBLIC_DOCS_PORT || docsPort}`;
 
 const liquidAiUrl = process.env.LIQUIDAI_MODEL_URL;
 const gpt2Url = process.env.GPT2_MODEL_URL;
@@ -47,7 +47,7 @@ const localApi = createGateway(
   ),
   createPredictRoute(() => localNextToken || lookupMockNextToken()),
   {
-    origin: [docsUrl, `http://${hostname}:${docsPort}`],
+    origin: [docsUrl, docsUrl.replace("localhost", "127.0.0.1")],
     allowMethods: ["GET", "POST"],
     allowHeaders: ["Content-Type"],
   },

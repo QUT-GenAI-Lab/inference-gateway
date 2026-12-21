@@ -24,3 +24,5 @@ __pycache__
 emissions.csv
 
 .DS_Store
+
+.compose-smoke.*/

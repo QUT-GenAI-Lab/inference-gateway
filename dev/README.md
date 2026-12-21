@@ -9,7 +9,8 @@ npm run dev
 ```
 
 The API and Swagger UI listen on loopback. The server restarts when you edit
-its TypeScript sources. Press Ctrl+C to stop both listeners.
+its TypeScript sources. Set `GATEWAY_PORT` and `GATEWAY_DOCS_PORT` to use
+alternate ports. Press Ctrl+C to stop both listeners.
 
 - Check keyless health with `curl http://localhost:3000/health`.
 - Open [Swagger UI](http://localhost:3001) and use **Try it out** on
@@ -21,6 +22,65 @@ its TypeScript sources. Press Ctrl+C to stop both listeners.
 Models without a configured provider use the fixture providers in
 `mock-providers.ts`. Both image formats are stored in `fixtures/`.
 See the [gateway README](../README.md#local-development) for the mock responses.
+
+## Run the gateway in Docker Compose
+
+From a standalone gateway checkout with Docker Compose v2.20 or later, run:
+
+```sh
+docker compose up --build
+```
+
+The API and Swagger UI are published only on host loopback, at
+[localhost:3000](http://localhost:3000) and [localhost:3001](http://localhost:3001).
+Set `GATEWAY_PORT` and `GATEWAY_DOCS_PORT` before starting to change the host ports.
+The Swagger document and CORS settings use those published ports. Source and
+configuration changes restart the listeners. Swagger refreshes when the schema
+changes. Rebuild after changing npm dependencies. Press Ctrl+C to stop, then run
+`docker compose down` to remove the containers and network.
+
+Compose starts the gateway alone by default and reads the same
+`config/dev.json` as native startup. For mock inference, use an empty `models`
+array. The smoke test does this in an isolated Compose project without editing
+your configuration or downloading model weights. With the host's npm
+dependencies installed and the chosen ports free, run:
+
+```sh
+sh dev/test-compose.sh
+```
+
+### Connect model endpoints from Compose
+
+Use Compose service names and container port 8000 for managed models. For
+Stable Diffusion, change its configured `baseUrl` to
+`http://stable-diffusion:8000`, then run
+`docker compose up --build gateway stable-diffusion`. For GPT-2, run
+`GPT2_MODEL_URL=http://gpt2:8000 docker compose up --build gateway gpt2`.
+For LiquidAI, remove its Ollama mapping and run
+`LIQUIDAI_MODEL_URL=http://liquidai:8000 docker compose up --build gateway liquidai`.
+
+For an Ollama server running on the host, use
+`http://host.docker.internal:11434/v1` as the chat mappings' base URL. Docker
+Desktop provides that hostname. On Linux, Compose maps it to Docker's host
+gateway. On Linux, bind the host inference server to the Docker bridge address
+so that it can accept container traffic. Keep host inference ports off public
+interfaces.
+
+To check host connectivity on either platform, run this command with Ollama
+running and confirm the response lists your model. Then send a chat request
+through the gateway using a configured model ID.
+
+On the Colima `genai-gateway-cpu` profile, the Compose gateway reached
+macOS Ollama at `host.docker.internal:11434` and returned HTTP 200 for a chat
+request using the configured LFM model. On the same profile, the gateway
+reached `stable-diffusion:8000` by service name and returned a 512 × 512 PNG
+in about 28 seconds. Run the host connectivity check above on Docker Desktop
+to verify your host setup.
+
+```sh
+docker compose exec gateway node -e \
+  "fetch('http://host.docker.internal:11434/v1/models').then(async r => { if (!r.ok) throw Error(r.status); console.log(await r.json()) })"
+```
 
 ## Test the local API
 

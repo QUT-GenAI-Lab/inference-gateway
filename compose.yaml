@@ -1,0 +1,30 @@
+include:
+  - dev/compose.yaml
+
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    init: true
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      GATEWAY_PUBLIC_PORT: ${GATEWAY_PORT:-3000}
+      GATEWAY_PUBLIC_DOCS_PORT: ${GATEWAY_DOCS_PORT:-3001}
+      LIQUIDAI_MODEL_URL: ${LIQUIDAI_MODEL_URL:-}
+      GPT2_MODEL_URL: ${GPT2_MODEL_URL:-}
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-3000}:3000"
+      - "127.0.0.1:${GATEWAY_DOCS_PORT:-3001}:3001"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./src:/app/src:ro
+      - ./dev:/app/dev:ro
+      - ./config:/app/config:ro
+      - ./public:/app/public:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 2s
+      timeout: 2s
+      retries: 15

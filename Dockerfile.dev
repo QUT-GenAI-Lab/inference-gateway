@@ -1,0 +1,11 @@
+FROM node:24-bookworm-slim
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --include=dev
+COPY src/ src/
+COPY dev/ dev/
+COPY config/dev.json config/dev.json
+COPY public/ public/
+COPY tsconfig.json ./
+ENV GATEWAY_BIND_HOST=0.0.0.0
+CMD ["npm", "run", "dev"]

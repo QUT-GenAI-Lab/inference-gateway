@@ -57,7 +57,8 @@ The [`dev/` directory](dev/) contains the local Node.js gateway and live Swagger
 listener. See the [development README](dev/README.md) for startup, hot reload,
 and test instructions, including how to [connect an OpenAI-compatible chat
 server](dev/README.md#connect-a-local-chat-server) or run [local CPU
-models](dev/README.md#optional-cpu-models).
+models](dev/README.md#optional-cpu-models). The gateway can also run in
+[Docker Compose](dev/README.md#run-the-gateway-in-docker-compose).
 
 `npm run dev` serves keyless inference without AWS credentials. The
 [local config](config/dev.json) uses one small LiquidAI model in Ollama for all
