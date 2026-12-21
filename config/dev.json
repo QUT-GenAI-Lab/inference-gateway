@@ -1,0 +1,57 @@
+{
+  "models": [
+    {
+      "id": "amazon.nova-micro-v1:0",
+      "provider": "openai-compatible",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "model": "hf.co/LiquidAI/LFM2.5-230M-GGUF:Q4_K_M"
+    },
+    {
+      "id": "google.gemma-3-4b-it",
+      "provider": "openai-compatible",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "model": "hf.co/LiquidAI/LFM2.5-230M-GGUF:Q4_K_M"
+    },
+    {
+      "id": "openai.gpt-oss-20b-1:0",
+      "provider": "openai-compatible",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "model": "hf.co/LiquidAI/LFM2.5-230M-GGUF:Q4_K_M"
+    },
+    {
+      "id": "deepseek.v3-v1:0",
+      "provider": "openai-compatible",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "model": "hf.co/LiquidAI/LFM2.5-230M-GGUF:Q4_K_M"
+    },
+    {
+      "id": "meta.llama-1-7b",
+      "provider": "openai-compatible",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "model": "hf.co/LiquidAI/LFM2.5-230M-GGUF:Q4_K_M"
+    },
+    {
+      "id": "meta.llama-3.2-3b-instruct",
+      "provider": "openai-compatible",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "model": "hf.co/LiquidAI/LFM2.5-230M-GGUF:Q4_K_M"
+    },
+    {
+      "id": "liquidai.lfm2.5-230m",
+      "provider": "openai-compatible",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "model": "hf.co/LiquidAI/LFM2.5-230M-GGUF:Q4_K_M"
+    },
+    {
+      "id": "dev.meta.llama-3.2-3b-instruct",
+      "provider": "openai-compatible",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "model": "hf.co/LiquidAI/LFM2.5-230M-GGUF:Q4_K_M"
+    },
+    {
+      "id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+      "provider": "cpu-image",
+      "baseUrl": "http://127.0.0.1:3102"
+    }
+  ]
+}

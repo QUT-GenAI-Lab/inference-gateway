@@ -1,6 +1,9 @@
+import { loadDevModels } from "./config";
+import { createOpenAIChatProvider } from "./openai-chat";
 import { serve } from "@hono/node-server";
-import { createLocalChatProvider, createLocalNextTokenProvider } from "./model-providers";
+import { createLocalChatProvider, createLocalImageProvider, createLocalNextTokenProvider } from "./model-providers";
 import { createDevDocs } from "./swagger";
+import type { GenerateChatProvider, GenerateImageProvider } from "../src/lib/provider";
 import { createGateway } from "../src/app";
 import { createGenerateRoute } from "../src/routes/generate";
 import { createPredictRoute } from "../src/routes/predict";
@@ -18,15 +21,29 @@ const docsUrl = `http://localhost:${docsPort}`;
 
 const liquidAiUrl = process.env.LIQUIDAI_MODEL_URL;
 const gpt2Url = process.env.GPT2_MODEL_URL;
-const localChat = liquidAiUrl && createLocalChatProvider(liquidAiUrl);
+const models = loadDevModels();
+const configuredChat = new Map<string, GenerateChatProvider>(models.flatMap((mapping) => {
+  if (mapping.provider === "openai-compatible") {
+    return [[mapping.id, createOpenAIChatProvider(mapping.baseUrl, mapping.model)] as const];
+  }
+  if (mapping.provider === "cpu-chat") {
+    return [[mapping.id, createLocalChatProvider(liquidAiUrl || mapping.baseUrl)] as const];
+  }
+  return [];
+}));
+const configuredImage = new Map<string, GenerateImageProvider>(models.flatMap((mapping) => mapping.provider === "cpu-image"
+  ? [[mapping.id, createLocalImageProvider(mapping.baseUrl, mapping.id)] as const]
+  : [],
+));
+if (liquidAiUrl && !configuredChat.has("liquidai.lfm2.5-230m")) {
+  configuredChat.set("liquidai.lfm2.5-230m", createLocalChatProvider(liquidAiUrl));
+}
 const localNextToken = gpt2Url && createLocalNextTokenProvider(gpt2Url);
 
 const localApi = createGateway(
   createGenerateRoute(
-    (model) => localChat && model === "liquidai.lfm2.5-230m"
-      ? localChat
-      : lookupMockChat(model),
-    lookupMockImage,
+    (model) => configuredChat.get(model) ?? lookupMockChat(model),
+    (model) => configuredImage.get(model) ?? lookupMockImage(model),
   ),
   createPredictRoute(() => localNextToken || lookupMockNextToken()),
   {

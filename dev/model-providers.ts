@@ -1,5 +1,7 @@
 import {
   GenerateChatSchema,
+  GenerateImageSchema,
+  type GenerateImageProvider,
   NextTokenSchema,
   ProviderNotReadyError,
   type GenerateChatProvider,
@@ -23,10 +25,10 @@ function modelClient(baseUrl: string, model: string) {
       }
       throw unavailable();
     },
-    async invoke(input: object): Promise<unknown> {
+    async invoke(input: object, accept = "application/json") {
       const response = await fetch(invokeUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        headers: { "Content-Type": "application/json", Accept: accept },
         body: JSON.stringify(input),
         signal: AbortSignal.timeout(120_000),
       }).catch(() => { throw unavailable(); });
@@ -35,7 +37,7 @@ function modelClient(baseUrl: string, model: string) {
         if (response.status === 503) throw unavailable();
         throw new Error(`Local model ${model} returned HTTP ${response.status}`);
       }
-      return response.json();
+      return response;
     },
   };
 }
@@ -45,7 +47,7 @@ export function createLocalChatProvider(url: string): GenerateChatProvider {
   return {
     isReady: client.isReady,
     async generateChat(input) {
-      return GenerateChatSchema.output.parse(await client.invoke(input));
+      return GenerateChatSchema.output.parse(await (await client.invoke(input)).json());
     },
   };
 }
@@ -55,7 +57,23 @@ export function createLocalNextTokenProvider(url: string): NextTokenProvider {
   return {
     isReady: client.isReady,
     async predictNextToken(input) {
-      return NextTokenSchema.output.parse(await client.invoke(input));
+      return NextTokenSchema.output.parse(await (await client.invoke(input)).json());
+    },
+  };
+}
+
+export function createLocalImageProvider(url: string, id: string): GenerateImageProvider {
+  const client = modelClient(url, id);
+  return {
+    isReady: client.isReady,
+    async generateImage(input, accept) {
+      const response = await client.invoke(input, accept);
+      const contentType = response.headers.get("Content-Type")?.split(";")[0];
+      if (contentType !== accept) {
+        await response.body?.cancel();
+        throw new Error(`Local image model returned an unexpected media type: ${contentType}`);
+      }
+      return GenerateImageSchema.output.parse({ bytes: new Uint8Array(await response.arrayBuffer()), contentType });
     },
   };
 }

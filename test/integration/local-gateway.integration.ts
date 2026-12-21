@@ -26,11 +26,11 @@ function post(path: string, input: object, accept?: string) {
 }
 
 const chatInput = {
-  model: "liquidai.lfm2.5-230m",
+  model: "amazon.nova-micro-v1:0",
   messages: [{ role: "user", content: "Hello" }],
 };
 const imageInput = {
-  model: "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  model: "dev.stable-diffusion-v1-5/stable-diffusion-v1-5",
   prompt: "A treehouse at sunset",
   dimensions: { width: 512, height: 512 },
 };
