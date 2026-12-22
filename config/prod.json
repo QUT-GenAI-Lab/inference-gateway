@@ -1,0 +1,55 @@
+{
+  "models": [
+    {
+      "id": "amazon.nova-micro-v1:0",
+      "provider": "bedrock"
+    },
+    {
+      "id": "google.gemma-3-4b-it",
+      "provider": "bedrock"
+    },
+    {
+      "id": "openai.gpt-oss-20b-1:0",
+      "provider": "bedrock"
+    },
+    {
+      "id": "deepseek.v3-v1:0",
+      "provider": "bedrock"
+    },
+    {
+      "id": "meta.llama-1-7b",
+      "provider": "sagemaker",
+      "endpoint": "llama-1-7b-generate-text"
+    },
+    {
+      "id": "meta.llama-3.2-3b-instruct",
+      "provider": "sagemaker",
+      "endpoint": "llama-3-2-3b-instruct-generate-text"
+    },
+    {
+      "id": "liquidai.lfm2.5-230m",
+      "provider": "sagemaker",
+      "endpoint": "lfm2-5-230m-generate-text"
+    },
+    {
+      "id": "dev.meta.llama-3.2-3b-instruct",
+      "provider": "ec2",
+      "service": "llama"
+    },
+    {
+      "id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+      "provider": "sagemaker",
+      "endpoint": "stable-diffusion-v1-5-generate-image"
+    },
+    {
+      "id": "dev.stable-diffusion-v1-5/stable-diffusion-v1-5",
+      "provider": "ec2",
+      "service": "stable-diffusion"
+    },
+    {
+      "id": "gpt-2",
+      "provider": "sagemaker",
+      "endpoint": "gpt-2-next-token"
+    }
+  ]
+}

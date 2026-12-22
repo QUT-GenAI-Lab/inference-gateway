@@ -27,12 +27,10 @@ The `Inference Gateway API` is a unified API to provide LLM inference capabiliti
 │                          INFERENCE GATEWAY                        │
 |                                                                   |
 │  ┌─────────────────────────────────────────────────────────────┐  │
-│  │  POST /generate          Text generation (chat)             │  │
-│  │  POST /predict/tokens    Next-token probabilities           │  │
-│  │  POST /generate/image    Text-to-image                      │  │
-│  │  POST /translate         Machine translation                │  │
-│  │  GET  /models            List available models              │  │
-│  │  ... and more                                               │  │
+│  │  POST /generate/chat       Text generation (chat)           │  │
+│  │  POST /predict/next-token  Next-token probabilities         │  │
+│  │  POST /generate/image      Text-to-image                    │  │
+│  │  GET  /health              Gateway health                   │  │
 │  └─────────────────────────────────────────────────────────────┘  │
 │                              │                                    │
 │                         ProviderAdapter                           │
@@ -50,6 +48,49 @@ The `Inference Gateway API` is a unified API to provide LLM inference capabiliti
 │   TGI / vLLM hosted     │  │  from_pretrained()      │
 └─────────────────────────┘  └─────────────────────────┘
 ```
+
+## Local development
+
+Run these commands from a standalone checkout of this repository with Node.js
+22 or later and npm. The gateway starts without the arcade web stack, Docker,
+or AWS credentials.
+
+```sh
+npm ci
+npm run dev
+```
+
+Check health with `curl http://localhost:3000/health` and open
+[Swagger UI](http://localhost:3001) to try requests without an API key.
+Changes to the TypeScript sources or development model configuration restart
+the server. An open Swagger tab refreshes when the API schema changes. Press
+Ctrl+C to stop both listeners.
+
+The gateway uses explicit model sources in each environment.
+
+| Profile | Model sources |
+| --- | --- |
+| [Production](config/prod.json) | Bedrock, SageMaker and EC2 |
+| [Development](config/dev.json) | Ollama, Stable Diffusion CPU and GPT-2 CPU |
+| [Fixtures](config/test.json) | Deterministic responses served by `npm run dev:test` |
+
+Set per-model overrides in the Git-ignored `config/dev.local.json`. See
+[`dev/README.md`](dev/README.md) for the local runtime in `dev/` and instructions
+for starting the model backends.
+
+To exercise all three inference routes without model servers, stop the dev
+server and start `npm run dev:test`. In a second terminal, run
+`npm run test:integration` and `npm run test:integration:docs`.
+Set `GATEWAY_BASE_URL` to run the API contract suite against another running
+gateway.
+
+### Optional Docker Compose startup
+
+From the gateway root, run `docker compose up --build`. The API and Swagger UI
+use the same loopback ports as native startup. Press Ctrl+C, then run
+`docker compose down` to remove the containers and network. See the
+[Compose guide](dev/README.md#run-the-gateway-in-docker-compose) for host
+endpoints and optional CPU services.
 
 ## Stack Overview
 

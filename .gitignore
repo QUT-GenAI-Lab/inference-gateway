@@ -10,6 +10,7 @@ node_modules
 cdk.out
 
 .env
+/config/dev.local.json
 swagger.json
 
 *.safetensors
@@ -24,3 +25,5 @@ __pycache__
 emissions.csv
 
 .DS_Store
+
+.compose-smoke.*/

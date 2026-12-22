@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import {
   GENERATE_CHAT_PROVIDER_NAMES,
   GENERATE_IMAGE_PROVIDER_NAMES,
-} from "./provider-router";
+} from "./model-ids";
 import { PreprocessorBuilder } from "./utils/preprocessors";
 
 export const NEXT_TOKEN_MIN_TOP_K = 1;

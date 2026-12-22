@@ -1,98 +1,65 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { HTTPException } from "hono/http-exception";
 import {
+  type GenerateChatProvider,
+  type GenerateImageProvider,
   GenerateChatSchema,
   GenerateImageSchema,
   ImageMediaType,
   ProviderNotReadyError,
 } from "../lib/provider";
-import { getProvider } from "../lib/provider-router";
 import { z } from "zod";
 
-const route = new OpenAPIHono();
-
-route.openapi(
-  createRoute({
-    path: "chat",
-    method: "post",
-    security: [{ apiKey: [] }],
-    request: {
-      body: {
-        content: {
-          "application/json": {
-            schema: GenerateChatSchema.input,
-          },
+const chatRoute = createRoute({
+  path: "chat",
+  method: "post",
+  security: [{ apiKey: [] }],
+  request: {
+    body: {
+      content: {
+        "application/json": {
+          schema: GenerateChatSchema.input,
         },
       },
     },
-    responses: {
-      200: {
-        description: "Successful response",
-        content: {
-          "application/json": {
-            schema: GenerateChatSchema.output,
-          },
-        },
-      },
-      404: {
-        description: "Provider not found",
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.string().openapi({
-                example: "No provider found for model: <model_id>",
-              }),
-            }),
-          },
-        },
-      },
-      503: {
-        description: "Service Unavailable - Provider not ready",
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.string().openapi({
-                example:
-                  "Provider for model <model_id> is not ready. Please try again later.",
-              }),
-            }),
-          },
-        },
-      },
-    },
-  }),
-  async (c) => {
-    const input = c.req.valid("json");
-    const { provider, error } = getProvider(input.model, "generate-chat");
-    if (!provider) {
-      return c.json({ error }, 404);
-    }
-    // Checks if the provider is ready first
-    const isReady = await provider.isReady();
-    if (!isReady) {
-      return c.json(
-        {
-          error: `Provider for model ${input.model} is not ready. Please try again later.`,
-        },
-        503,
-      );
-    }
-    try {
-      const output = await provider.generateChat(input);
-      return c.json(output, 200);
-    } catch (error) {
-      // A model can go cold between the readiness check and the invocation.
-      if (error instanceof ProviderNotReadyError) {
-        return c.json(
-          {
-            error: `Provider for model ${input.model} is not ready. Please try again later.`,
-          },
-          503,
-        );
-      }
-      throw error;
-    }
   },
-);
+  responses: {
+    200: {
+      description: "Successful response",
+      content: {
+        "application/json": {
+          schema: GenerateChatSchema.output,
+        },
+      },
+    },
+    404: {
+      description: "Provider not found",
+      content: {
+        "application/json": {
+          schema: z.object({
+            error: z.string().openapi({
+              example: "No provider found for model: <model_id>",
+            }),
+          }),
+        },
+      },
+    },
+    503: {
+      description: "Service Unavailable - Provider not ready",
+      content: {
+        "application/json": {
+          schema: z.object({
+            error: z.string().openapi({
+              example:
+                "Provider for model <model_id> is not ready. Please try again later.",
+            }),
+          }),
+        },
+      },
+    },
+  },
+});
+
 const ImageErrorSchema = z.object({
   error: z.string(),
 });
@@ -179,124 +146,169 @@ export function negotiateImageMediaType(
   return candidates[0]?.contentType ?? null;
 }
 
-route.openapi(
-  createRoute({
-    path: "image",
-    method: "post",
-    security: [{ apiKey: [] }],
-    request: {
-      headers: z.object({
-        accept: z.string().optional().openapi({
-          description:
-            "Preferred image response media type. Missing and wildcard values default to image/jpeg.",
-          example: "image/png",
-        }),
+const imageRoute = createRoute({
+  path: "image",
+  method: "post",
+  security: [{ apiKey: [] }],
+  request: {
+    headers: z.object({
+      accept: z.string().optional().openapi({
+        description:
+          "Preferred image response media type. Missing and wildcard values default to image/jpeg.",
+        example: "image/png",
       }),
-      body: {
-        content: {
-          "application/json": {
-            schema: GenerateImageSchema.input,
-          },
+    }),
+    body: {
+      content: {
+        "application/json": {
+          schema: GenerateImageSchema.input,
         },
       },
     },
-    responses: {
-      200: {
-        description: "Generated image",
-        content: {
-          "image/jpeg": { schema: BinaryImageSchema },
-          "image/png": { schema: BinaryImageSchema },
-        },
-      },
-      400: {
-        description: "Invalid image generation request",
-        content: {
-          "application/json": { schema: ImageErrorSchema },
-        },
-      },
-      404: {
-        description: "Provider not found",
-        content: {
-          "application/json": { schema: ImageErrorSchema },
-        },
-      },
-      406: {
-        description: "No supported image response media type is acceptable",
-        content: {
-          "application/json": { schema: ImageErrorSchema },
-        },
-      },
-      500: {
-        description: "Image generation failed",
-        content: {
-          "application/json": { schema: ImageErrorSchema },
-        },
-      },
-      503: {
-        description: "Service Unavailable - Provider not ready",
-        content: {
-          "application/json": { schema: ImageErrorSchema },
-        },
+  },
+  responses: {
+    200: {
+      description: "Generated image",
+      content: {
+        "image/jpeg": { schema: BinaryImageSchema },
+        "image/png": { schema: BinaryImageSchema },
       },
     },
-  }),
-  async (c) => {
-    const input = c.req.valid("json");
-    const accept = negotiateImageMediaType(c.req.header("accept"));
+    400: {
+      description: "Invalid image generation request",
+      content: {
+        "application/json": { schema: ImageErrorSchema },
+      },
+    },
+    404: {
+      description: "Provider not found",
+      content: {
+        "application/json": { schema: ImageErrorSchema },
+      },
+    },
+    406: {
+      description: "No supported image response media type is acceptable",
+      content: {
+        "application/json": { schema: ImageErrorSchema },
+      },
+    },
+    500: {
+      description: "Image generation failed",
+      content: {
+        "application/json": { schema: ImageErrorSchema },
+      },
+    },
+    503: {
+      description: "Service Unavailable - Provider not ready",
+      content: {
+        "application/json": { schema: ImageErrorSchema },
+      },
+    },
+  },
+});
 
-    if (!accept) {
-      return c.json(
-        { error: "Accept must allow image/jpeg or image/png." },
-        406,
-      );
-    }
+export function createGenerateRoute(
+  lookupChat: (modelId: string) => GenerateChatProvider | undefined,
+  lookupImage: (modelId: string) => GenerateImageProvider | undefined,
+) {
+  const route = new OpenAPIHono();
 
-    const { provider, error } = getProvider(input.model, "generate-image");
-    if (!provider) {
-      return c.json({ error }, 404);
-    }
+  route.openapi(
+    chatRoute,
+    async (c) => {
+      const input = c.req.valid("json");
+      try {
+        const provider = lookupChat(input.model);
+        if (!provider) {
+          return c.json({ error: `No provider found for model: ${input.model}` }, 404);
+        }
+        // Checks if the provider is ready first
+        const isReady = await provider.isReady();
+        if (!isReady) {
+          return c.json(
+            {
+              error: `Provider for model ${input.model} is not ready. Please try again later.`,
+            },
+            503,
+          );
+        }
+        const output = await provider.generateChat(input);
+        return c.json(output, 200);
+      } catch (error) {
+        // A model can go cold between the readiness check and the invocation.
+        if (error instanceof ProviderNotReadyError) {
+          return c.json(
+            {
+              error: error.message,
+            },
+            503,
+          );
+        }
+        throw new HTTPException(500, { message: "Chat generation failed.", cause: error });
+      }
+    },
+  );
 
-    try {
-      if (!(await provider.isReady())) {
+  route.openapi(
+    imageRoute,
+    async (c) => {
+      const input = c.req.valid("json");
+      const accept = negotiateImageMediaType(c.req.header("accept"));
+
+      if (!accept) {
         return c.json(
-          {
-            error: `Provider for model ${input.model} is not ready. Please try again later.`,
-          },
-          503,
+          { error: "Accept must allow image/jpeg or image/png." },
+          406,
         );
       }
 
-      const output = await provider.generateImage(input, accept);
-      return c.body(output.bytes, 200, {
-        "Content-Type": output.contentType,
-        "Cache-Control": "no-store",
-      });
-    } catch (error) {
-      // A model can go cold between the readiness check and the invocation.
-      if (error instanceof ProviderNotReadyError) {
-        return c.json(
-          {
-            error: `Provider for model ${input.model} is not ready. Please try again later.`,
-          },
-          503,
-        );
-      }
-      console.error("Image generation failed", error);
-      return c.json({ error: "Image generation failed." }, 500);
-    }
-  },
-  (result, c) => {
-    if (result.success) {
-      return undefined;
-    }
-    if (
-      result.target === "json" &&
-      result.error.issues.some((issue) => issue.path.at(-1) === "model")
-    ) {
-      return c.json({ error: "No provider found for requested model." }, 404);
-    }
-    return c.json({ error: "Invalid image generation request." }, 400);
-  },
-);
+      try {
+        const provider = lookupImage(input.model);
+        if (!provider) {
+          return c.json({ error: `No provider found for model: ${input.model}` }, 404);
+        }
 
-export default route;
+        if (!(await provider.isReady())) {
+          return c.json(
+            {
+              error: `Provider for model ${input.model} is not ready. Please try again later.`,
+            },
+            503,
+          );
+        }
+
+        const output = await provider.generateImage(input, accept);
+        return c.body(output.bytes, 200, {
+          "Content-Type": output.contentType,
+          "Cache-Control": "no-store",
+        });
+      } catch (error) {
+        // A model can go cold between the readiness check and the invocation.
+        if (error instanceof ProviderNotReadyError) {
+          return c.json(
+            {
+              error: `Provider for model ${input.model} is not ready. Please try again later.`,
+            },
+            503,
+          );
+        }
+        console.error("Image generation failed", error);
+        return c.json({ error: "Image generation failed." }, 500);
+      }
+    },
+    (result, c) => {
+      if (result.success) {
+        return undefined;
+      }
+      if (
+        result.target === "json" &&
+        result.error.issues.some((issue) => issue.path.at(-1) === "model")
+      ) {
+        return c.json({ error: "No provider found for requested model." }, 404);
+      }
+      return c.json({ error: "Invalid image generation request." }, 400);
+    },
+  );
+
+  return route;
+}

@@ -14,9 +14,15 @@
     "ecr:login": "cross-env-shell aws ecr get-login-password --profile qut-genai-lab --region ap-southeast-2 | docker login --username AWS --password-stdin 763104351884.dkr.ecr.ap-southeast-2.amazonaws.com",
     "model:download": "cross-env-shell python $INIT_CWD/download.py",
     "model:package": "cross-env-shell tar -czf $INIT_CWD/model.tar.gz -C $INIT_CWD/model .",
-    "model:upload": "tsx scripts/upload-model-artifact.ts --profile qut-genai-lab"
+    "model:upload": "tsx scripts/upload-model-artifact.ts --profile qut-genai-lab",
+    "dev": "tsx watch --clear-screen=false --include config/dev.json --include config/dev.local.json dev/index.ts",
+    "dev:test": "tsx dev/index.ts --fixtures",
+    "test:integration": "tsx --test test/integration/local-gateway.integration.ts",
+    "test:integration:docs": "tsx --test test/integration/local-swagger.integration.ts",
+    "test:integration:config": "tsx --test --test-concurrency=1 test/integration/config/*.integration.ts"
   },
   "devDependencies": {
+    "@hono/node-server": "^1.19.19",
     "@types/jest": "^30",
     "@types/node": "^24.12.4",
     "aws-cdk": "2.1124.1",
