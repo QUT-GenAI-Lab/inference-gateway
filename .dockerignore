@@ -12,6 +12,7 @@
 !dev/fixtures/*.jpeg
 !config/
 !config/dev.json
+!config/test.json
 !public/
 !public/*.html
 !public/*.js

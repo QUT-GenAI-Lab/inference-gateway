@@ -19,9 +19,10 @@ alternate ports. Press Ctrl+C to stop both listeners.
   `src/routes/health.ts`. The open Swagger tab refreshes when the schema
   changes. Revert the edit after checking.
 
-Models without a configured provider use the fixture providers in
-`mock-providers.ts`. Both image formats are stored in `fixtures/`.
-See the [gateway README](../README.md#local-development) for the mock responses.
+Development reads `config/dev.json`. It uses Ollama for chat, Stable Diffusion
+for images and GPT-2 for next-token prediction. Put per-model changes, including GPT-2, in the `models` array of the
+Git-ignored `config/dev.local.json`.
+Keep model IDs unique within each file.
 
 ## Run the gateway in Docker Compose
 
@@ -39,10 +40,9 @@ configuration changes restart the listeners. Swagger refreshes when the schema
 changes. Rebuild after changing npm dependencies. Press Ctrl+C to stop, then run
 `docker compose down` to remove the containers and network.
 
-Compose starts the gateway alone by default and reads the same
-`config/dev.json` as native startup. For mock inference, use an empty `models`
-array. The smoke test does this in an isolated Compose project without editing
-your configuration or downloading model weights. With the host's npm
+Compose starts the gateway alone. Configure container-reachable endpoints in
+the local override before sending inference requests. The smoke test uses mock inference in an isolated Compose project
+without editing your configuration or downloading model weights. With the host's npm
 dependencies installed and the chosen ports free, run:
 
 ```sh
@@ -51,13 +51,10 @@ sh dev/test-compose.sh
 
 ### Connect model endpoints from Compose
 
-Use Compose service names and container port 8000 for managed models. For
-Stable Diffusion, change its configured `baseUrl` to
-`http://stable-diffusion:8000`, then run
-`docker compose up --build gateway stable-diffusion`. For GPT-2, run
-`GPT2_MODEL_URL=http://gpt2:8000 docker compose up --build gateway gpt2`.
-For LiquidAI, remove its Ollama mapping and run
-`LIQUIDAI_MODEL_URL=http://liquidai:8000 docker compose up --build gateway liquidai`.
+In `config/dev.local.json`, set both image mappings to provider `cpu-image`
+with base URL `http://stable-diffusion:8000`. Add `{"id":"gpt-2","provider":"cpu","baseUrl":"http://gpt2:8000"}`
+to the same array. Start the CPU services
+alongside the gateway with `docker compose up --build gateway stable-diffusion gpt2`.
 
 For an Ollama server running on the host, use
 `http://host.docker.internal:11434/v1` as the chat mappings' base URL. Docker
@@ -89,17 +86,19 @@ status codes, and response shapes. Use mocks for deterministic results, or use
 the small LFM model below to exercise the real chat transport. Use the target
 model when checking answer quality or other model-specific behavior.
 
-To run the mock HTTP suite, temporarily set `"models": []` in
-`config/dev.json` and leave the managed-model URL environment variables unset.
-Start `npm run dev` in one terminal and run `npm run test:integration` in
-another. Restore your mappings afterward. Set `GATEWAY_BASE_URL` and
-`GATEWAY_DOCS_URL` when testing alternate listener URLs.
+Run `npm run test:integration` against a running compatible API. It checks
+status codes and response shapes while allowing generated output to vary.
+Use `GATEWAY_BASE_URL` to select another server and
+`GATEWAY_REQUEST_TIMEOUT_MS` to allow more time for slow models.
+
+For deterministic offline checks, start `npm run dev:test` in another
+terminal. This starts the fixture profile from `config/test.json` without
+loading developer overrides. It uses the same ports as normal development.
+Run the Swagger UI tests separately with `npm run test:integration:docs`.
 
 ## Connect a local chat server
 
-[`config/dev.json`](../config/dev.json) maps every supported gateway chat ID
-to the same [LiquidAI LFM2.5-230M GGUF model](https://huggingface.co/LiquidAI/LFM2.5-230M-GGUF)
-served by [Ollama](https://docs.ollama.com/api/openai-compatibility) on loopback.
+Every development chat model uses the same small LiquidAI model in Ollama.
 Start Ollama, then install the model and check that its ID is listed.
 
 ```sh
@@ -114,7 +113,8 @@ Keep sending the gateway `id` to `POST /generate/chat`. The gateway appends
 `/chat/completions` to `baseUrl`, sends the configured upstream `model`, and
 returns its text without simulated eco metrics. Requests carry no credentials.
 Saving the file restarts the gateway and Swagger listeners. The configuration
-must contain unique, supported model IDs and an HTTP(S) base URL for each entry.
+must contain unique, supported model IDs and an HTTP(S) base URL for each local
+endpoint entry.
 An invalid configuration prevents the listeners from starting until corrected.
 
 An OpenAI-compatible server that is unreachable or exceeds the 10-second
@@ -122,44 +122,66 @@ request deadline returns HTTP 503.
 A malformed response returns HTTP 500.
 
 With the development server stopped, run `npm run test:integration:config` to
-exercise startup validation, reload, and upstream errors. The test starts
-its own gateway and HTTP fixtures and needs ports 3000 and 3001 free.
+exercise startup validation, reload, upstream errors, and Bedrock opt-in using
+HTTP fixtures. The suite starts its own gateway and uses ports 3000 and 3001
+by default. Set `GATEWAY_PORT` and `GATEWAY_DOCS_PORT` to use other free ports.
+
+## Enable Bedrock for selected chat models
+
+Add a Bedrock entry to the `models` array in `config/dev.local.json`. Each
+entry replaces the provider for that gateway model ID.
+
+```json
+{
+  "models": [
+    { "id": "amazon.nova-micro-v1:0", "provider": "bedrock" }
+  ]
+}
+```
+
+Bedrock supports the gateway IDs `amazon.nova-micro-v1:0`,
+`google.gemma-3-4b-it`, `openai.gpt-oss-20b-1:0`, and `deepseek.v3-v1:0`.
+Choose a region where the selected model is available. For native startup use
+the AWS SDK's developer credential chain, such as a signed-in shared AWS
+profile or temporary credentials in your shell.
+
+```sh
+AWS_PROFILE=my-dev-profile AWS_REGION=us-east-1 npm run dev
+```
+
+The gateway prints the enabled model IDs and a cost warning before listening.
+Bedrock requests may incur AWS charges. Only a chat request for a selected
+Bedrock model resolves AWS credentials. Missing credentials or region return
+HTTP 503 with an explanation. Use `npm run dev -- --no-aws` to restore the local Ollama mappings
+for selected Bedrock IDs for one run. The saved override still applies on the
+next normal launch.
+
+For Docker, explicitly forward scoped temporary credentials from your shell.
+Export the session values before running this command. Use a session with
+permission to invoke the selected model in the chosen region.
+
+```sh
+: "${AWS_ACCESS_KEY_ID:?}" "${AWS_SECRET_ACCESS_KEY:?}" "${AWS_SESSION_TOKEN:?}" "${AWS_REGION:?}" &&
+docker compose run --build --rm --service-ports \
+  -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN \
+  -e AWS_REGION gateway
+```
+
+The standard Compose startup passes no host AWS credentials. Keep credentials
+in the shell and out of configuration files and image builds.
 
 ## Optional CPU models
 
-The checked-in configuration connects Stable Diffusion to its CPU service on
-port 3102. Start it from the gateway root, then run `npm run dev` as usual.
+Start the CPU backends from the gateway root and run `npm run dev` on the host.
 
 ```sh
-docker compose -f dev/compose.yaml up --build -d stable-diffusion
+docker compose -f dev/compose.yaml up --build -d stable-diffusion gpt2
 ```
 
-The first start downloads public weights into a persistent Compose volume.
-Check `http://127.0.0.1:3102/health` for readiness, then send requests to
-`POST /generate/image` with model `stable-diffusion-v1-5/stable-diffusion-v1-5`.
-The image route supports PNG and JPEG. A configured CPU model that is starting
-or stopped returns HTTP 503. Remove its mapping to restore its mock.
-
-To use the optional LiquidAI container, remove the Ollama mapping for
-`liquidai.lfm2.5-230m`, then start the CPU service and point the gateway at it.
-
-```sh
-docker compose -f dev/compose.yaml up --build -d liquidai
-LIQUIDAI_MODEL_URL=http://127.0.0.1:3100 npm run dev
-```
-
-To opt in to the separate GPT-2 next-token service, run:
-
-```sh
-docker compose -f dev/compose.yaml up --build -d gpt2
-GPT2_MODEL_URL=http://127.0.0.1:3101 npm run dev
-```
-
-Stop the services when finished. The named volumes retain downloaded weights.
-
-```sh
-docker compose -f dev/compose.yaml stop liquidai stable-diffusion gpt2
-```
+Stable Diffusion listens on port 3102 and GPT-2 listens on port 3101. The first
+start downloads public weights into persistent Compose volumes. Check each
+service's `/health` endpoint before running inference. The gateway returns
+HTTP 503 while a configured CPU backend is unavailable.
 
 ### Stable Diffusion on Colima
 

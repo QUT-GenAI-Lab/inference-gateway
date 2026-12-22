@@ -52,6 +52,16 @@
       "id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
       "provider": "cpu-image",
       "baseUrl": "http://127.0.0.1:3102"
+    },
+    {
+      "id": "dev.stable-diffusion-v1-5/stable-diffusion-v1-5",
+      "provider": "cpu-image",
+      "baseUrl": "http://127.0.0.1:3102"
+    },
+    {
+      "id": "gpt-2",
+      "provider": "cpu",
+      "baseUrl": "http://127.0.0.1:3101"
     }
   ]
 }

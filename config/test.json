@@ -1,0 +1,48 @@
+{
+  "models": [
+    {
+      "id": "amazon.nova-micro-v1:0",
+      "provider": "fixture"
+    },
+    {
+      "id": "google.gemma-3-4b-it",
+      "provider": "fixture"
+    },
+    {
+      "id": "openai.gpt-oss-20b-1:0",
+      "provider": "fixture"
+    },
+    {
+      "id": "deepseek.v3-v1:0",
+      "provider": "fixture"
+    },
+    {
+      "id": "meta.llama-1-7b",
+      "provider": "fixture"
+    },
+    {
+      "id": "meta.llama-3.2-3b-instruct",
+      "provider": "fixture"
+    },
+    {
+      "id": "liquidai.lfm2.5-230m",
+      "provider": "fixture"
+    },
+    {
+      "id": "dev.meta.llama-3.2-3b-instruct",
+      "provider": "fixture"
+    },
+    {
+      "id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+      "provider": "fixture"
+    },
+    {
+      "id": "dev.stable-diffusion-v1-5/stable-diffusion-v1-5",
+      "provider": "fixture"
+    },
+    {
+      "id": "gpt-2",
+      "provider": "fixture"
+    }
+  ]
+}

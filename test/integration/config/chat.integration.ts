@@ -1,3 +1,4 @@
+import defaultProfile from "../../../config/dev.json";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
@@ -11,6 +12,7 @@ import { setTimeout as delay } from "node:timers/promises";
 const cli = require.resolve("tsx/cli");
 const entry = resolve("dev/index.ts");
 const configPath = "config/dev.json";
+const overridePath = "config/dev.local.json";
 const mapping = {
   id: "meta.llama-3.2-3b-instruct",
   provider: "openai-compatible",
@@ -22,9 +24,9 @@ test("chat configuration validates, reloads, and reports upstream failures over 
   const cwd = await mkdtemp(join(tmpdir(), "gateway-chat-"));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   await mkdir(join(cwd, "config"));
-  async function configure(models: object[]) {
-    const path = join(cwd, configPath);
-    await writeFile(path + ".tmp", JSON.stringify({ models }));
+  async function configure(models: object[], file = configPath) {
+    const path = join(cwd, file);
+    await writeFile(path + ".tmp", JSON.stringify(file === configPath ? { ...defaultProfile, models } : { models }));
     await rename(path + ".tmp", path);
   }
 
@@ -33,7 +35,7 @@ test("chat configuration validates, reloads, and reports upstream failures over 
     [[{ ...mapping, id: "unknown" }], /"id"/],
     [[{ ...mapping, id: "stable-diffusion-v1-5/stable-diffusion-v1-5" }], /"id"/],
     [[{ ...mapping, baseUrl: "file:///tmp/model" }], /"baseUrl"/],
-    [[{ ...mapping, provider: "bedrock" }], /"provider"/],
+    [[{ id: mapping.id, provider: "bedrock" }], /"id"/],
   ] as const) {
     await configure([...models]);
     const startup = spawnSync(process.execPath, [cli, entry], { cwd, encoding: "utf8", timeout: 5000 });
@@ -87,8 +89,10 @@ test("chat configuration validates, reloads, and reports upstream failures over 
 
   const first = await endpoint("first endpoint");
   const second = await endpoint("second endpoint");
-  await configure([{ ...mapping, baseUrl: first }]);
-  const gateway = spawn(process.execPath, [cli, "watch", "--clear-screen=false", "--include", configPath, entry], { cwd });
+  await configure(defaultProfile.models.map((entry) =>
+    entry.id === mapping.id ? { ...mapping, baseUrl: first } : entry,
+  ));
+  const gateway = spawn(process.execPath, [cli, "watch", "--clear-screen=false", "--include", configPath, "--include", overridePath, entry], { cwd });
   let output = "";
   gateway.stdout.on("data", (chunk) => { output += chunk; });
   gateway.stderr.on("data", (chunk) => { output += chunk; });
@@ -107,7 +111,7 @@ test("chat configuration validates, reloads, and reports upstream failures over 
   }
 
   const messages = [{ role: "user", content: "Hello" }];
-  const chat = (model = mapping.id) => fetch("http://127.0.0.1:3000/generate/chat", {
+  const chat = (model = mapping.id) => fetch(`http://127.0.0.1:${process.env.GATEWAY_PORT || 3000}/generate/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ model, system: "Be brief", messages, includeEcoMetrics: true }),
@@ -134,7 +138,7 @@ test("chat configuration validates, reloads, and reports upstream failures over 
     { ...mapping, baseUrl: second },
     { id: lfmId, provider: "cpu-chat", baseUrl: second },
     { id: imageId, provider: "cpu-image", baseUrl: second },
-  ]);
+  ], overridePath);
   await ready(2);
   assert.deepEqual(await (await chat()).json(), { content: "second endpoint" });
 
@@ -142,7 +146,7 @@ test("chat configuration validates, reloads, and reports upstream failures over 
   assert.equal(lfm.status, 200);
   assert.deepEqual(await lfm.json(), { content: "second endpoint" });
 
-  const image = await fetch("http://127.0.0.1:3000/generate/image", {
+  const image = await fetch(`http://127.0.0.1:${process.env.GATEWAY_PORT || 3000}/generate/image`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "image/png" },
     body: JSON.stringify({ model: imageId, prompt: "A tree", dimensions: { width: 512, height: 512 } }),

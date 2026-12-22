@@ -5,11 +5,13 @@ import {
 import { GenerateChatProvider, GenerateChatSchema } from "./provider";
 import { z } from "zod";
 
-const client = new BedrockRuntimeClient({
-  region: process.env.AWS_REGION,
-});
+let defaultClient: BedrockRuntimeClient | undefined;
 
 export class BedrockProvider implements GenerateChatProvider {
+  constructor(private readonly client = (defaultClient ??= new BedrockRuntimeClient({
+    region: process.env.AWS_REGION,
+  }))) {}
+
   async isReady(): Promise<boolean> {
     // We assume Bedrock is always ready since it is a managed service.
     return true;
@@ -37,7 +39,7 @@ export class BedrockProvider implements GenerateChatProvider {
         ],
       }),
     });
-    const response = await client.send(command);
+    const response = await this.client.send(command);
     const text = response.output?.message?.content?.[0]?.text ?? "";
     return { content: text };
   }

@@ -4,7 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --include=dev
 COPY src/ src/
 COPY dev/ dev/
-COPY config/dev.json config/dev.json
+COPY config/dev.json config/test.json config/
 COPY public/ public/
 COPY tsconfig.json ./
 ENV GATEWAY_BIND_HOST=0.0.0.0

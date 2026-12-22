@@ -60,16 +60,16 @@ server](dev/README.md#connect-a-local-chat-server) or run [local CPU
 models](dev/README.md#optional-cpu-models). The gateway can also run in
 [Docker Compose](dev/README.md#run-the-gateway-in-docker-compose).
 
-`npm run dev` serves keyless inference without AWS credentials. The
-[local config](config/dev.json) uses one small LiquidAI model in Ollama for all
-chat IDs and points image generation to Stable Diffusion. Unconfigured model
-IDs use mock responses.
+The gateway uses explicit model sources in each environment.
 
-| Route | Local response |
+| Profile | Model sources |
 | --- | --- |
-| `POST /generate/chat` | Fixed chat text for unconfigured models. Set `includeEcoMetrics: true` to include simulated emissions, energy, and water values. |
-| `POST /generate/image` | Fixed 512 × 512 fixture for unconfigured models. Send `Accept: image/png` for PNG. JPEG is the default. |
-| `POST /predict/next-token` | Fixed ranked token probabilities by default. `top_k` selects how many to return, up to 50. |
+| [Production](config/prod.json) | Bedrock, SageMaker and EC2 |
+| [Development](config/dev.json) | Ollama, Stable Diffusion CPU and GPT-2 CPU |
+| [Fixtures](config/test.json) | Deterministic responses served by `npm run dev:test` |
+
+Run `npm run test:integration` against a running gateway to verify its HTTP
+contract. Set `GATEWAY_BASE_URL` for a server on another address.
 
 ## Stack Overview
 

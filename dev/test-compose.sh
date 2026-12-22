@@ -9,13 +9,10 @@ compose() {
     -f compose.yaml -f "$scratch/compose.yaml" "$@"
 }
 
-mkdir "$scratch/config"
-printf '%s\n' '{"models":[]}' > "$scratch/config/dev.json"
 cat > "$scratch/compose.yaml" <<YAML
 services:
   gateway:
-    volumes:
-      - ./$scratch/config:/app/config:ro
+    command: ["npm", "run", "dev:test"]
 YAML
 
 cleanup() {
